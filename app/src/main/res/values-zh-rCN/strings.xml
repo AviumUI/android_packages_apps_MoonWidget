@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">MoonWidget</string>
+    <string name="app_name">Avium 小组件</string>
     <string name="its_text">现在是</string>
     <string name="hours_text">一点</string>
     <string name="minutes">二十四分</string>
