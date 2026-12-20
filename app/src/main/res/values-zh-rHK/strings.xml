@@ -15,7 +15,7 @@
      limitations under the License.
 -->
 <resources>
-    <string name="app_name">MoonWidget</string>
+    <string name="app_name">Avium 小元件</string>
     <string name="its_text">現在是</string>
     <string name="hours_text">一點</string>
     <string name="minutes">二十四分</string>
