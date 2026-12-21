@@ -24,13 +24,14 @@ package org.exthm.moonwidget
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
+import android.os.Bundle
 import android.widget.RemoteViews
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.DrawableCompat
@@ -48,42 +49,59 @@ class CharacterWidgetProvider : AppWidgetProvider() {
         }
     }
 
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: Bundle
+    ) {
+        updateAppWidget(context, appWidgetManager, appWidgetId)
+    }
+
+    override fun onReceive(context: Context, intent: Intent) {
+        super.onReceive(context, intent)
+        when (intent.action) {
+            Intent.ACTION_TIME_CHANGED,
+            Intent.ACTION_TIMEZONE_CHANGED,
+            Intent.ACTION_LOCALE_CHANGED -> {
+                val manager = AppWidgetManager.getInstance(context)
+                val ids = manager.getAppWidgetIds(ComponentName(context, javaClass))
+                ids.forEach { updateAppWidget(context, manager, it) }
+            }
+        }
+    }
+
     companion object {
+        private const val DEFAULT_HAIR_COLOR = 0xFF8D6E63.toInt()
+        private const val DEFAULT_BOW_COLOR = 0xFFE91E63.toInt()
+        private const val MAX_BITMAP_SIZE = 512
+
         fun updateAppWidget(
             context: Context,
             appWidgetManager: AppWidgetManager,
             appWidgetId: Int
         ) {
-            val prefs = context.getSharedPreferences("WidgetPrefs_$appWidgetId", Context.MODE_PRIVATE)
-            val hairColor = prefs.getInt("hair_color", Color.parseColor("#8D6E63"))
-            val bowColor = prefs.getInt("bow_color", Color.parseColor("#E91E63"))
+            val prefs = WidgetPrefs.forWidget(context, appWidgetId)
+            val hairColor = prefs.getInt("hair_color", DEFAULT_HAIR_COLOR)
+            val bowColor = prefs.getInt("bow_color", DEFAULT_BOW_COLOR)
 
             val views = RemoteViews(context.packageName, R.layout.widget_character)
             views.setTextViewText(R.id.text_character_greeting, greeting(context))
 
             val options = appWidgetManager.getAppWidgetOptions(appWidgetId)
-
             val widgetWidthDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
             val widgetHeightDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT)
 
-            val displayMetrics = context.resources.displayMetrics
-            val targetWidthPx = (widgetWidthDp * displayMetrics.density).toInt()
-            val targetHeightPx = (widgetHeightDp * displayMetrics.density).toInt()
+            val density = context.resources.displayMetrics.density
+            val targetWidthPx = (widgetWidthDp * density).toInt().takeIf { it > 0 }?.coerceIn(64, MAX_BITMAP_SIZE) ?: 256
+            val targetHeightPx = (widgetHeightDp * density).toInt().takeIf { it > 0 }?.coerceIn(64, MAX_BITMAP_SIZE) ?: 256
 
-            if (targetWidthPx > 0 && targetHeightPx > 0) {
-
-                val hairBitmap = getBitmapFromVectorDrawable(context, R.drawable.toufa, hairColor, targetWidthPx, targetHeightPx)
-                views.setImageViewBitmap(R.id.image_toufa, hairBitmap)
-
-                val bowBitmap = getBitmapFromVectorDrawable(context, R.drawable.hudiejie, bowColor, targetWidthPx, targetHeightPx)
-                views.setImageViewBitmap(R.id.image_hudiejie, bowBitmap)
-            } else {
-                val hairBitmap = getBitmapFromVectorDrawable(context, R.drawable.toufa, hairColor, 150, 150)
-                views.setImageViewBitmap(R.id.image_toufa, hairBitmap)
-                val bowBitmap = getBitmapFromVectorDrawable(context, R.drawable.hudiejie, bowColor, 150, 150)
-                views.setImageViewBitmap(R.id.image_hudiejie, bowBitmap)
+            getBitmapFromVectorDrawable(context, R.drawable.toufa, hairColor, targetWidthPx, targetHeightPx)?.let {
+                views.setImageViewBitmap(R.id.image_toufa, it)
             }
-
+            getBitmapFromVectorDrawable(context, R.drawable.hudiejie, bowColor, targetWidthPx, targetHeightPx)?.let {
+                views.setImageViewBitmap(R.id.image_hudiejie, it)
+            }
 
             val intent = Intent(context, CharacterConfigActivity::class.java)
             intent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
@@ -108,7 +126,13 @@ class CharacterWidgetProvider : AppWidgetProvider() {
             }
         }
 
-        private fun getBitmapFromVectorDrawable(context: Context, drawableId: Int, color: Int, targetWidth: Int, targetHeight: Int): Bitmap? {
+        private fun getBitmapFromVectorDrawable(
+            context: Context,
+            drawableId: Int,
+            color: Int,
+            targetWidth: Int,
+            targetHeight: Int
+        ): Bitmap? {
             val drawable = ContextCompat.getDrawable(context, drawableId) ?: return null
 
             val wrappedDrawable = DrawableCompat.wrap(drawable).mutate()
@@ -119,18 +143,12 @@ class CharacterWidgetProvider : AppWidgetProvider() {
             if (intrinsicWidth <= 0 || intrinsicHeight <= 0) {
                 return null
             }
-            val aspectRatio = intrinsicWidth.toFloat() / intrinsicHeight.toFloat()
-
-            val finalWidth: Int
-            val finalHeight: Int
-
-            if (intrinsicWidth > intrinsicHeight) {
-                finalWidth = targetWidth
-                finalHeight = (finalWidth / aspectRatio).toInt()
-            } else {
-                finalHeight = targetHeight
-                finalWidth = (finalHeight * aspectRatio).toInt()
-            }
+            val scale = minOf(
+                targetWidth.toFloat() / intrinsicWidth.toFloat(),
+                targetHeight.toFloat() / intrinsicHeight.toFloat()
+            )
+            val finalWidth = (intrinsicWidth * scale).toInt().coerceIn(64, MAX_BITMAP_SIZE)
+            val finalHeight = (intrinsicHeight * scale).toInt().coerceIn(64, MAX_BITMAP_SIZE)
 
             val bitmap = Bitmap.createBitmap(finalWidth, finalHeight, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(bitmap)

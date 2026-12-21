@@ -91,11 +91,17 @@ class CharacterConfigActivity : AppCompatActivity() {
             return
         }
 
+        val prefs = WidgetPrefs.forWidget(this, appWidgetId)
+        val initialHair = prefs.getInt("hair_color", hairColors.first())
+        val initialBow = prefs.getInt("bow_color", bowColors.first())
+
         setContent {
             MaterialTheme {
                 WidgetConfigScreen(
                     hairColorOptions = hairColors,
                     bowColorOptions = bowColors,
+                    initialHairColor = initialHair,
+                    initialBowColor = initialBow,
                     onSaveClick = { hairColor, bowColor ->
                         saveColorPrefs(this, appWidgetId, hairColor, bowColor)
 
@@ -122,10 +128,12 @@ class CharacterConfigActivity : AppCompatActivity() {
 fun WidgetConfigScreen(
     hairColorOptions: List<Int>,
     bowColorOptions: List<Int>,
+    initialHairColor: Int = hairColorOptions.first(),
+    initialBowColor: Int = bowColorOptions.first(),
     onSaveClick: (hairColor: Int, bowColor: Int) -> Unit
 ) {
-    var hairColor by remember { mutableStateOf(hairColorOptions.first()) }
-    var bowColor by remember { mutableStateOf(bowColorOptions.first()) }
+    var hairColor by remember { mutableStateOf(initialHairColor) }
+    var bowColor by remember { mutableStateOf(initialBowColor) }
 
     Scaffold(
         topBar = {

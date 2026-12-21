@@ -18,6 +18,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -33,6 +34,7 @@ import android.widget.RemoteViews
 class BatteryWidgetProvider : AppWidgetProvider() {
     override fun onEnabled(context: Context) {
         registerBatteryReceiver(context)
+        updateAllWidgets(context)
         scheduleNextRefresh(context)
     }
 
@@ -86,12 +88,16 @@ class BatteryWidgetProvider : AppWidgetProvider() {
         private const val REFRESH_INTERVAL_MILLIS = 5 * 60 * 1000L
         private const val REQUEST_REFRESH = 7000
         private var batteryReceiverRegistered = false
+        private var lastRenderedLevel = -1
 
         private val batteryChangedReceiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
                 if (intent.action == Intent.ACTION_BATTERY_CHANGED) {
-                    updateAllWidgets(context)
-                    scheduleNextRefresh(context)
+                    val info = readBatteryInfo(context, intent)
+                    if (info.level != lastRenderedLevel) {
+                        updateAllWidgets(context)
+                        scheduleNextRefresh(context)
+                    }
                 }
             }
         }
@@ -116,6 +122,7 @@ class BatteryWidgetProvider : AppWidgetProvider() {
                 context.applicationContext.unregisterReceiver(batteryChangedReceiver)
             }
             batteryReceiverRegistered = false
+            lastRenderedLevel = -1
         }
 
         private fun updateAllWidgets(context: Context) {
@@ -134,11 +141,23 @@ class BatteryWidgetProvider : AppWidgetProvider() {
             }
 
             val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-            alarmManager.setExactAndAllowWhileIdle(
-                AlarmManager.RTC_WAKEUP,
-                System.currentTimeMillis() + REFRESH_INTERVAL_MILLIS,
-                refreshIntent(context)
-            )
+            val triggerAtMillis = System.currentTimeMillis() + REFRESH_INTERVAL_MILLIS
+            val pendingIntent = refreshIntent(context)
+            runCatching {
+                if (alarmManager.canScheduleExactAlarms()) {
+                    alarmManager.setExactAndAllowWhileIdle(
+                        AlarmManager.RTC_WAKEUP,
+                        triggerAtMillis,
+                        pendingIntent
+                    )
+                } else {
+                    alarmManager.setAndAllowWhileIdle(
+                        AlarmManager.RTC_WAKEUP,
+                        triggerAtMillis,
+                        pendingIntent
+                    )
+                }
+            }
         }
 
         private fun cancelNextRefresh(context: Context) {
@@ -163,6 +182,7 @@ class BatteryWidgetProvider : AppWidgetProvider() {
             appWidgetId: Int
         ) {
             val info = readBatteryInfo(context)
+            lastRenderedLevel = info.level
             val views = RemoteViews(context.packageName, R.layout.widget_battery)
             views.setImageViewBitmap(
                 R.id.image_battery,
@@ -172,30 +192,48 @@ class BatteryWidgetProvider : AppWidgetProvider() {
             appWidgetManager.updateAppWidget(appWidgetId, views)
         }
 
-        private fun readBatteryInfo(context: Context): BatteryInfo {
-            val intent = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        private fun readBatteryInfo(context: Context, batteryIntent: Intent? = null): BatteryInfo {
+            val intent = batteryIntent
+                ?: context.applicationContext.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
             val level = intent?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
             val scale = intent?.getIntExtra(BatteryManager.EXTRA_SCALE, 100) ?: 100
-            val percent = if (level >= 0 && scale > 0) level * 100 / scale else 0
+            val percent = if (level >= 0 && scale > 0) {
+                level * 100 / scale
+            } else {
+                val bm = context.getSystemService(BatteryManager::class.java)
+                bm?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)?.takeIf { it in 0..100 } ?: 0
+            }
             return BatteryInfo(level = percent.coerceIn(0, 100))
         }
 
         private fun createBatteryBitmap(context: Context, info: BatteryInfo, options: Bundle): Bitmap {
             val density = context.resources.displayMetrics.density
-            val widthDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 110).coerceAtLeast(110)
-            val heightDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 110).coerceAtLeast(110)
-            val width = (widthDp * density).toInt().coerceIn(240, 900)
-            val height = (heightDp * density).toInt().coerceIn(240, 900)
+            val isLandscape = context.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+            val rawWidthDp = if (isLandscape) {
+                options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 140)
+            } else {
+                options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 140)
+            }
+            val rawHeightDp = if (isLandscape) {
+                options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 80)
+            } else {
+                options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 80)
+            }
+            val widthDp = (if (rawWidthDp > 0) rawWidthDp else 140).coerceAtLeast(110)
+            val heightDp = (if (rawHeightDp > 0) rawHeightDp else 80).coerceAtLeast(48)
+            val width = (widthDp * density).toInt().coerceIn(220, 900)
+            val height = (heightDp * density).toInt().coerceIn(160, 720)
             val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(bitmap)
             val lightColor = resolveColor(context, R.color.widget_surface, 0xFFEADDFF.toInt())
             val deepColor = blend(lightColor, Color.BLACK, 0.58f)
-            val iconColor = bestContentColor(lightColor)
+            val lightContentColor = bestContentColor(lightColor)
+            val deepContentColor = bestContentColor(deepColor)
             val shortSide = minOf(width, height).toFloat()
-            val inset = shortSide * 0.095f
+            val inset = shortSide * 0.11f
 
             val card = RectF(0f, 0f, width.toFloat(), height.toFloat())
-            val cardRadius = shortSide * 0.17f
+            val cardRadius = (shortSide * 0.22f).coerceAtMost(28f * density)
             val cardPath = Path().apply {
                 addRoundRect(card, cardRadius, cardRadius, Path.Direction.CW)
             }
@@ -205,29 +243,52 @@ class BatteryWidgetProvider : AppWidgetProvider() {
             }
             canvas.drawPath(cardPath, deepPaint)
 
+            val fillRight = card.left + card.width() * (info.level / 100f)
             canvas.save()
             canvas.clipPath(cardPath)
             val lightPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = lightColor
                 style = Paint.Style.FILL
             }
-            val fillRight = card.left + card.width() * (info.level / 100f)
             canvas.drawRect(card.left, card.top, fillRight, card.bottom, lightPaint)
             canvas.restore()
 
-            val boltPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = iconColor
-                style = Paint.Style.FILL
-            }
-            drawBolt(canvas, inset, inset * 0.94f, shortSide * 0.15f, boltPaint)
-
+            val boltSize = shortSide * 0.22f
             val levelText = "${info.level}%"
             val levelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = iconColor
                 typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
-                textSize = shortSide * 0.16f
+                textSize = shortSide * 0.25f
             }
-            canvas.drawText(levelText, inset, height - inset, levelPaint)
+            val maxTextWidth = (width - inset * 2f).coerceAtLeast(1f)
+            val measuredWidth = levelPaint.measureText(levelText)
+            if (measuredWidth > maxTextWidth) {
+                levelPaint.textSize *= (maxTextWidth / measuredWidth)
+            }
+            val boltPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.FILL
+            }
+
+            // Draw foreground content clipped per fill/unfilled half for crisp contrast at any level
+            if (fillRight > 0f) {
+                canvas.save()
+                canvas.clipPath(cardPath)
+                canvas.clipRect(0f, 0f, fillRight, height.toFloat())
+                boltPaint.color = lightContentColor
+                levelPaint.color = lightContentColor
+                drawBolt(canvas, inset, inset * 0.92f, boltSize, boltPaint)
+                canvas.drawText(levelText, inset, height - inset, levelPaint)
+                canvas.restore()
+            }
+            if (fillRight < width.toFloat()) {
+                canvas.save()
+                canvas.clipPath(cardPath)
+                canvas.clipRect(fillRight, 0f, width.toFloat(), height.toFloat())
+                boltPaint.color = deepContentColor
+                levelPaint.color = deepContentColor
+                drawBolt(canvas, inset, inset * 0.92f, boltSize, boltPaint)
+                canvas.drawText(levelText, inset, height - inset, levelPaint)
+                canvas.restore()
+            }
             return bitmap
         }
 

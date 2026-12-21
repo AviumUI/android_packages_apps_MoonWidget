@@ -31,7 +31,7 @@
     <string name="refresh">重新整理</string>
     <string name="word_clock_intro">現在是</string>
     <string name="word_clock_widget_name">文字時鐘</string>
-    <string name="word_clock_description"></string>
+    <string name="word_clock_description">以自然文字顯示目前時間</string>
     <string name="word_clock_format_12_hour">十二小時制</string>
     <string name="word_clock_format_24_hour">二十四小時制</string>
     <string name="character_widget_name">may</string>
@@ -49,6 +49,8 @@
     <string name="moon_phase_today">今日月相</string>
     <string name="moon_phase_illumination">照亮度 %1$d%%</string>
     <string name="moon_phase_next">距%1$s %2$d天</string>
+    <string name="moon_phase_illumination_preview">照亮度 100%</string>
+    <string name="moon_phase_next_preview">距虧凸月 4天</string>
     <string name="moon_phase_new">新月</string>
     <string name="moon_phase_waxing_crescent">娥眉月</string>
     <string name="moon_phase_first_quarter">上弦月</string>

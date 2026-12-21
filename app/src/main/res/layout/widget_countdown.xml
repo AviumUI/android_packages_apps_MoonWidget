@@ -7,24 +7,37 @@
     android:contentDescription="@string/countdown_description"
     android:gravity="center_vertical"
     android:orientation="vertical"
-    android:padding="18dp">
+    android:paddingHorizontal="16dp"
+    android:paddingVertical="10dp">
 
     <TextView
         android:id="@+id/text_countdown_title"
-        android:layout_width="wrap_content"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:ellipsize="end"
         android:fontFamily="sans-serif-medium"
+        android:includeFontPadding="false"
+        android:maxLines="1"
         android:text="@string/countdown_default_title"
         android:textColor="@color/widget_primary"
-        android:textSize="15sp" />
+        android:textSize="13sp" />
 
     <TextView
         android:id="@+id/text_countdown_days"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
+        android:layout_width="match_parent"
+        android:layout_height="36dp"
+        android:layout_marginTop="2dp"
+        android:autoSizeMaxTextSize="28sp"
+        android:autoSizeMinTextSize="14sp"
+        android:autoSizeStepGranularity="1sp"
+        android:autoSizeTextType="uniform"
+        android:ellipsize="end"
         android:fontFamily="sans-serif"
+        android:gravity="start|center_vertical"
+        android:includeFontPadding="false"
+        android:maxLines="1"
         android:text="@string/countdown_today"
         android:textColor="@color/widget_on_surface"
-        android:textSize="34sp"
+        android:textSize="26sp"
         android:textStyle="bold" />
 </LinearLayout>

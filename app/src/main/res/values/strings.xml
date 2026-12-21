@@ -33,6 +33,8 @@
     <string name="moon_phase_today">Today\'s moon</string>
     <string name="moon_phase_illumination">Illumination %1$d%%</string>
     <string name="moon_phase_next">Next %1$s · %2$d d</string>
+    <string name="moon_phase_illumination_preview">Illumination 100%</string>
+    <string name="moon_phase_next_preview">Next waning gibbous · 4 d</string>
     <string name="moon_phase_new">New moon</string>
     <string name="moon_phase_waxing_crescent">Waxing crescent</string>
     <string name="moon_phase_first_quarter">First quarter</string>

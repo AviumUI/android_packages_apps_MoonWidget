@@ -1,14 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:minWidth="110dp"
-    android:minHeight="110dp"
+    android:minHeight="40dp"
+    android:minResizeWidth="110dp"
+    android:minResizeHeight="40dp"
     android:targetCellWidth="2"
-    android:targetCellHeight="2"
-    android:updatePeriodMillis="86400000"
+    android:targetCellHeight="1"
+    android:updatePeriodMillis="1800000"
     android:initialLayout="@layout/widget_character"
     android:previewImage="@drawable/hudiejie"
+    android:previewLayout="@layout/widget_character"
     android:resizeMode="horizontal|vertical"
     android:widgetCategory="home_screen"
+    android:widgetFeatures="reconfigurable"
     android:description="@string/character_widget_description"
-    android:configure="org.exthm.moonwidget.CharacterConfigActivity">
-    </appwidget-provider>
+    android:configure="org.exthm.moonwidget.CharacterConfigActivity" />

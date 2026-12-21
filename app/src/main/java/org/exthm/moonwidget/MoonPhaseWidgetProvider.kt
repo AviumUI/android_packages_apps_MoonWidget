@@ -11,6 +11,7 @@ package org.exthm.moonwidget
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -28,6 +29,20 @@ class MoonPhaseWidgetProvider : AppWidgetProvider() {
         appWidgetIds: IntArray
     ) {
         appWidgetIds.forEach { updateAppWidget(context, appWidgetManager, it) }
+    }
+
+    override fun onReceive(context: Context, intent: Intent) {
+        super.onReceive(context, intent)
+        when (intent.action) {
+            Intent.ACTION_DATE_CHANGED,
+            Intent.ACTION_TIME_CHANGED,
+            Intent.ACTION_TIMEZONE_CHANGED,
+            Intent.ACTION_LOCALE_CHANGED -> {
+                val manager = AppWidgetManager.getInstance(context)
+                val ids = manager.getAppWidgetIds(ComponentName(context, javaClass))
+                ids.forEach { updateAppWidget(context, manager, it) }
+            }
+        }
     }
 
     override fun onDeleted(context: Context, appWidgetIds: IntArray) {
@@ -53,7 +68,7 @@ class MoonPhaseWidgetProvider : AppWidgetProvider() {
             val showDetails = WidgetPrefs.forWidget(context, appWidgetId)
                 .getBoolean(PREF_SHOW_DETAILS, true)
             val views = RemoteViews(context.packageName, R.layout.widget_moon_phase)
-            views.setImageViewBitmap(R.id.image_moon, createMoonBitmap(context, info.age, 180))
+            views.setImageViewBitmap(R.id.image_moon, createMoonBitmap(context, info.age, 224))
             views.setTextViewText(R.id.text_moon_phase, info.phaseName)
             views.setTextViewText(
                 R.id.text_moon_illumination,

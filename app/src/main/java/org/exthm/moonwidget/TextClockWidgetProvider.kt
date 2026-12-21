@@ -26,6 +26,7 @@ import android.app.AlarmManager
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.util.TypedValue
@@ -54,12 +55,36 @@ class TextClockWidgetProvider : AppWidgetProvider() {
 
         @SuppressLint("ScheduleExactAlarm")
         private fun scheduleNextTick(context: Context) {
+            val mgr = AppWidgetManager.getInstance(context)
+            val ids = mgr.getAppWidgetIds(ComponentName(context, TextClockWidgetProvider::class.java))
+            if (ids.isEmpty()) {
+                cancelNextTick(context)
+                return
+            }
+
             val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-            alarmManager.setExactAndAllowWhileIdle(
-                AlarmManager.RTC_WAKEUP,
-                nextMinuteTrigger(),
-                getUpdateIntent(context)
-            )
+            val triggerAtMillis = nextMinuteTrigger()
+            val pendingIntent = getUpdateIntent(context)
+            runCatching {
+                if (alarmManager.canScheduleExactAlarms()) {
+                    alarmManager.setExactAndAllowWhileIdle(
+                        AlarmManager.RTC_WAKEUP,
+                        triggerAtMillis,
+                        pendingIntent
+                    )
+                } else {
+                    alarmManager.setAndAllowWhileIdle(
+                        AlarmManager.RTC_WAKEUP,
+                        triggerAtMillis,
+                        pendingIntent
+                    )
+                }
+            }
+        }
+
+        private fun cancelNextTick(context: Context) {
+            val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            alarmManager.cancel(getUpdateIntent(context))
         }
 
         internal fun updateAppWidget(
@@ -80,9 +105,16 @@ class TextClockWidgetProvider : AppWidgetProvider() {
         }
 
         private fun getAccentColor(context: Context): Int {
-            val tv = TypedValue()
-            context.theme.resolveAttribute(android.R.attr.colorAccent, tv, true)
-            return tv.data
+            return runCatching {
+                context.getColor(android.R.color.system_accent1_200)
+            }.getOrElse {
+                val tv = TypedValue()
+                if (context.theme.resolveAttribute(android.R.attr.colorAccent, tv, true) && tv.data != 0) {
+                    tv.data
+                } else {
+                    context.getColor(R.color.widget_primary)
+                }
+            }
         }
     }
 
@@ -91,8 +123,7 @@ class TextClockWidgetProvider : AppWidgetProvider() {
     }
 
     override fun onDisabled(context: Context) {
-        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        alarmManager.cancel(getUpdateIntent(context))
+        cancelNextTick(context)
     }
 
     override fun onUpdate(
@@ -108,12 +139,22 @@ class TextClockWidgetProvider : AppWidgetProvider() {
 
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
-        if (intent.action == ACTION_TICK) {
-            val mgr = AppWidgetManager.getInstance(context)
-            val cn = android.content.ComponentName(context, javaClass)
-            val ids = mgr.getAppWidgetIds(cn)
-            onUpdate(context, mgr, ids)
-            scheduleNextTick(context)
+        when (intent.action) {
+            ACTION_TICK,
+            Intent.ACTION_TIME_CHANGED,
+            Intent.ACTION_TIMEZONE_CHANGED,
+            Intent.ACTION_LOCALE_CHANGED,
+            Intent.ACTION_WALLPAPER_CHANGED,
+            Intent.ACTION_CONFIGURATION_CHANGED -> {
+                val mgr = AppWidgetManager.getInstance(context)
+                val cn = ComponentName(context, javaClass)
+                val ids = mgr.getAppWidgetIds(cn)
+                if (ids.isNotEmpty()) {
+                    onUpdate(context, mgr, ids)
+                } else {
+                    cancelNextTick(context)
+                }
+            }
         }
     }
 }

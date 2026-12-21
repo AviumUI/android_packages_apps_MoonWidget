@@ -10,6 +10,7 @@
         android:id="@+id/image_battery"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:contentDescription="@string/battery_widget_name"
         android:scaleType="fitXY"
-        android:contentDescription="@string/battery_widget_name" />
+        android:src="@drawable/widget_battery_preview" />
 </FrameLayout>
