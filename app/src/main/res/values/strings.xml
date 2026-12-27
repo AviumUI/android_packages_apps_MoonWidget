@@ -68,4 +68,27 @@
     <string name="battery_health_dead">Replace battery</string>
     <string name="battery_health_voltage">Voltage issue</string>
     <string name="battery_health_cold">Too cold</string>
+    <string name="config_preview_label">Live preview</string>
+    <string name="config_custom_color">Custom color</string>
+    <string name="config_color_red">Red</string>
+    <string name="config_color_green">Green</string>
+    <string name="config_color_blue">Blue</string>
+    <string name="config_reset_default">Reset</string>
+    <string name="config_style_preset">Style preset</string>
+    <string name="character_preset_classic">Classic</string>
+    <string name="character_preset_midnight">Midnight</string>
+    <string name="character_preset_mint">Mint</string>
+    <string name="countdown_pick_date">Pick target date</string>
+    <string name="countdown_quick_presets">Quick presets</string>
+    <string name="countdown_preset_week">+7 days</string>
+    <string name="countdown_preset_month">+30 days</string>
+    <string name="countdown_preset_hundred">+100 days</string>
+    <string name="countdown_manual_input">Manual date</string>
+    <string name="moon_phase_style_compact">Compact</string>
+    <string name="moon_phase_style_detailed">Detailed</string>
+    <string name="moon_phase_display_mode">Display mode</string>
+    <string name="moon_phase_show_details_summary">Show illumination percentage and next phase countdown</string>
+    <string name="moon_phase_astro_info">Current lunar data</string>
+    <string name="moon_phase_age">Lunar age · %1$.1f d</string>
+    <string name="navigate_up">Back</string>
 </resources>

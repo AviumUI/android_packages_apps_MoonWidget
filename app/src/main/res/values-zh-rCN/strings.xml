@@ -68,4 +68,27 @@
     <string name="battery_health_dead">建议更换电池</string>
     <string name="battery_health_voltage">电压异常</string>
     <string name="battery_health_cold">温度过低</string>
+    <string name="config_preview_label">实时预览</string>
+    <string name="config_custom_color">自定义颜色</string>
+    <string name="config_color_red">红</string>
+    <string name="config_color_green">绿</string>
+    <string name="config_color_blue">蓝</string>
+    <string name="config_reset_default">重置</string>
+    <string name="config_style_preset">配色方案</string>
+    <string name="character_preset_classic">经典</string>
+    <string name="character_preset_midnight">夜色</string>
+    <string name="character_preset_mint">薄荷</string>
+    <string name="countdown_pick_date">选择目标日期</string>
+    <string name="countdown_quick_presets">快捷日期</string>
+    <string name="countdown_preset_week">7天后</string>
+    <string name="countdown_preset_month">30天后</string>
+    <string name="countdown_preset_hundred">100天后</string>
+    <string name="countdown_manual_input">手动输入</string>
+    <string name="moon_phase_style_compact">简洁</string>
+    <string name="moon_phase_style_detailed">详细</string>
+    <string name="moon_phase_display_mode">显示模式</string>
+    <string name="moon_phase_show_details_summary">显示月面照明百分比与下一月相倒计时</string>
+    <string name="moon_phase_astro_info">当前月相信息</string>
+    <string name="moon_phase_age">月龄 · %1$.1f 天</string>
+    <string name="navigate_up">返回</string>
 </resources>
