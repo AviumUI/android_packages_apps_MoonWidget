@@ -16,4 +16,8 @@
 -->
 <resources>
     <string name="app_name">Avium 小元件</string>
+    <string name="navigate_up">返回</string>
+    <string name="countdown_details_section">倒數日設定</string>
+    <string name="countdown_pick_date">從日曆選擇日期</string>
+    <string name="moon_phase_options_section">顯示選項</string>
 </resources>

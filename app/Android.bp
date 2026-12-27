@@ -10,14 +10,16 @@ android_app {
     certificate: "platform",
     privileged: true,
     required: ["privapp_whitelist_org.exthm.moonwidget"],
-    
+
     static_libs: [
         "kotlin-stdlib",
-        "androidx.preference_preference",
-        "SettingsLib",
+        "androidx.core_core-ktx",
         "androidx.compose.runtime_runtime",
         "androidx.compose.foundation_foundation",
-        "androidx.compose.material_material",
+        "androidx.compose.foundation_foundation-layout",
+        "androidx.compose.animation_animation",
+        "androidx.compose.material_material-icons-core",
+        "androidx.compose.material_material-icons-extended",
         "androidx.compose.ui_ui",
         "androidx.compose.material3_material3",
         "androidx.activity_activity-compose",

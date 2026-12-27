@@ -86,4 +86,8 @@
     <string name="battery_health_dead">建議更換電池</string>
     <string name="battery_health_voltage">電壓異常</string>
     <string name="battery_health_cold">溫度過低</string>
+    <string name="navigate_up">返回</string>
+    <string name="countdown_details_section">倒數日設定</string>
+    <string name="countdown_pick_date">從日曆選擇日期</string>
+    <string name="moon_phase_options_section">顯示選項</string>
 </resources>

@@ -70,4 +70,8 @@
     <string name="battery_health_dead">Replace battery</string>
     <string name="battery_health_voltage">Voltage issue</string>
     <string name="battery_health_cold">Too cold</string>
+    <string name="navigate_up">Back</string>
+    <string name="countdown_details_section">Countdown details</string>
+    <string name="countdown_pick_date">Select date from calendar</string>
+    <string name="moon_phase_options_section">Display options</string>
 </resources>
