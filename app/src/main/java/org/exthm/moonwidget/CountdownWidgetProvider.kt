@@ -1,11 +1,3 @@
-/*
- *
- * Copyright (C) 2025 The AviumUI Project
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- *
- */
-
 package org.exthm.moonwidget
 
 import android.app.PendingIntent
@@ -14,6 +6,7 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.view.View
 import android.widget.RemoteViews
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
@@ -78,15 +71,30 @@ class CountdownWidgetProvider : AppWidgetProvider() {
             val targetDate = loadTargetDate(context, appWidgetId)
             val title = loadTitle(context, appWidgetId)
             val days = ChronoUnit.DAYS.between(LocalDate.now(), targetDate).toInt()
-            val daysText = when {
-                days > 0 -> context.getString(R.string.countdown_days_left, days)
-                days < 0 -> context.getString(R.string.countdown_days_since, -days)
-                else -> context.getString(R.string.countdown_today)
-            }
 
             val views = RemoteViews(context.packageName, R.layout.widget_countdown)
             views.setTextViewText(R.id.text_countdown_title, title)
-            views.setTextViewText(R.id.text_countdown_days, daysText)
+            when {
+                days > 0 -> {
+                    views.setViewVisibility(R.id.text_countdown_status, View.VISIBLE)
+                    views.setTextViewText(R.id.text_countdown_status, context.getString(R.string.countdown_status_left))
+                    views.setTextViewText(R.id.text_countdown_days, days.toString())
+                    views.setViewVisibility(R.id.text_countdown_unit, View.VISIBLE)
+                    views.setTextViewText(R.id.text_countdown_unit, context.getString(R.string.countdown_unit_days))
+                }
+                days < 0 -> {
+                    views.setViewVisibility(R.id.text_countdown_status, View.VISIBLE)
+                    views.setTextViewText(R.id.text_countdown_status, context.getString(R.string.countdown_status_since))
+                    views.setTextViewText(R.id.text_countdown_days, (-days).toString())
+                    views.setViewVisibility(R.id.text_countdown_unit, View.VISIBLE)
+                    views.setTextViewText(R.id.text_countdown_unit, context.getString(R.string.countdown_unit_days))
+                }
+                else -> {
+                    views.setViewVisibility(R.id.text_countdown_status, View.GONE)
+                    views.setTextViewText(R.id.text_countdown_days, context.getString(R.string.countdown_today))
+                    views.setViewVisibility(R.id.text_countdown_unit, View.GONE)
+                }
+            }
             views.setOnClickPendingIntent(R.id.widget_root, configIntent(context, appWidgetId))
             appWidgetManager.updateAppWidget(appWidgetId, views)
         }

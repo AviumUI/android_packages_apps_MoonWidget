@@ -7,13 +7,13 @@
     android:contentDescription="@string/moon_phase_description"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:paddingHorizontal="12dp"
-    android:paddingVertical="8dp">
+    android:paddingHorizontal="16dp"
+    android:paddingVertical="12dp">
 
     <ImageView
         android:id="@+id/image_moon"
-        android:layout_width="56dp"
-        android:layout_height="56dp"
+        android:layout_width="60dp"
+        android:layout_height="60dp"
         android:contentDescription="@string/moon_phase_widget_name"
         android:scaleType="fitCenter"
         android:src="@drawable/ic_moon_preview" />
@@ -21,7 +21,7 @@
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="10dp"
+        android:layout_marginStart="14dp"
         android:layout_weight="1"
         android:orientation="vertical">
 
@@ -32,6 +32,7 @@
             android:ellipsize="end"
             android:fontFamily="sans-serif-medium"
             android:includeFontPadding="false"
+            android:letterSpacing="0.04"
             android:maxLines="1"
             android:text="@string/moon_phase_today"
             android:textColor="@color/widget_primary"
@@ -40,26 +41,24 @@
         <TextView
             android:id="@+id/text_moon_phase"
             android:layout_width="match_parent"
-            android:layout_height="26dp"
-            android:autoSizeMaxTextSize="20sp"
-            android:autoSizeMinTextSize="13sp"
-            android:autoSizeStepGranularity="1sp"
-            android:autoSizeTextType="uniform"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="3dp"
             android:ellipsize="end"
-            android:fontFamily="sans-serif"
-            android:gravity="start|center_vertical"
+            android:fontFamily="sans-serif-medium"
             android:includeFontPadding="false"
-            android:maxLines="1"
+            android:singleLine="true"
             android:text="@string/moon_phase_full"
             android:textColor="@color/widget_on_surface"
-            android:textSize="19sp"
+            android:textSize="20sp"
             android:textStyle="bold" />
 
         <TextView
             android:id="@+id/text_moon_illumination"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="5dp"
             android:ellipsize="end"
+            android:fontFeatureSettings="tnum"
             android:includeFontPadding="false"
             android:maxLines="1"
             android:text="@string/moon_phase_illumination_preview"
@@ -70,8 +69,9 @@
             android:id="@+id/text_moon_next"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="1dp"
+            android:layout_marginTop="2dp"
             android:ellipsize="end"
+            android:fontFeatureSettings="tnum"
             android:includeFontPadding="false"
             android:maxLines="1"
             android:text="@string/moon_phase_next_preview"

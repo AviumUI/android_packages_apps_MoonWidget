@@ -7,37 +7,75 @@
     android:contentDescription="@string/countdown_description"
     android:gravity="center_vertical"
     android:orientation="vertical"
-    android:paddingHorizontal="16dp"
-    android:paddingVertical="10dp">
+    android:paddingHorizontal="18dp"
+    android:paddingVertical="14dp">
 
-    <TextView
-        android:id="@+id/text_countdown_title"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:ellipsize="end"
-        android:fontFamily="sans-serif-medium"
-        android:includeFontPadding="false"
-        android:maxLines="1"
-        android:text="@string/countdown_default_title"
-        android:textColor="@color/widget_primary"
-        android:textSize="13sp" />
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
 
-    <TextView
-        android:id="@+id/text_countdown_days"
+        <TextView
+            android:id="@+id/text_countdown_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:fontFamily="sans-serif-medium"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:text="@string/countdown_default_title"
+            android:textColor="@color/widget_primary"
+            android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/text_countdown_status"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:ellipsize="end"
+            android:fontFamily="sans-serif-medium"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:text="@string/countdown_status_left"
+            android:textColor="@color/widget_secondary"
+            android:textSize="12sp" />
+    </LinearLayout>
+
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="36dp"
-        android:layout_marginTop="2dp"
-        android:autoSizeMaxTextSize="28sp"
-        android:autoSizeMinTextSize="14sp"
-        android:autoSizeStepGranularity="1sp"
-        android:autoSizeTextType="uniform"
-        android:ellipsize="end"
-        android:fontFamily="sans-serif"
-        android:gravity="start|center_vertical"
-        android:includeFontPadding="false"
-        android:maxLines="1"
-        android:text="@string/countdown_today"
-        android:textColor="@color/widget_on_surface"
-        android:textSize="26sp"
-        android:textStyle="bold" />
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:gravity="bottom"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/text_countdown_days"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:fontFamily="sans-serif-medium"
+            android:fontFeatureSettings="tnum"
+            android:includeFontPadding="false"
+            android:letterSpacing="-0.03"
+            android:singleLine="true"
+            android:text="@string/countdown_today"
+            android:textColor="@color/widget_on_surface"
+            android:textSize="32sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/text_countdown_unit"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="5dp"
+            android:layout_marginBottom="3dp"
+            android:fontFamily="sans-serif-medium"
+            android:includeFontPadding="false"
+            android:singleLine="true"
+            android:text="@string/countdown_unit_days"
+            android:textColor="@color/widget_secondary"
+            android:textSize="14sp" />
+    </LinearLayout>
 </LinearLayout>

@@ -104,25 +104,34 @@ class MoonPhaseWidgetProvider : AppWidgetProvider() {
             val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = ContextCompat.getColor(context, R.color.widget_moon_dark)
             }
-            val rect = RectF(8f, 8f, size - 8f, size - 8f)
-            canvas.drawOval(rect, moonPaint)
+            val inset = size * 0.04f
+            val rect = RectF(inset, inset, size - inset, size - inset)
+            val clipPath = android.graphics.Path().apply {
+                addOval(rect, android.graphics.Path.Direction.CW)
+            }
+            canvas.save()
+            canvas.clipPath(clipPath)
+            canvas.drawRect(rect, shadowPaint)
 
-            val phase = age / 29.53058867
+            val phase = (age / 29.53058867).coerceIn(0.0, 1.0)
             val widthScale = cos(2.0 * Math.PI * phase).toFloat()
-            val shadowWidth = (rect.width() * kotlin.math.abs(widthScale)).coerceAtLeast(2f)
-            val shadowRect = RectF(
-                rect.centerX() - shadowWidth / 2f,
-                rect.top,
-                rect.centerX() + shadowWidth / 2f,
-                rect.bottom
+            val innerWidth = rect.width() * kotlin.math.abs(widthScale)
+            val innerRect = RectF(
+                rect.centerX() - innerWidth / 2f,
+                rect.top - 1f,
+                rect.centerX() + innerWidth / 2f,
+                rect.bottom + 1f
             )
             if (phase < 0.5) {
-                canvas.drawArc(rect, 90f, 180f, false, shadowPaint)
+                canvas.drawRect(rect.centerX(), rect.top, rect.right, rect.bottom, moonPaint)
             } else {
-                canvas.drawArc(rect, 270f, 180f, false, shadowPaint)
+                canvas.drawRect(rect.left, rect.top, rect.centerX(), rect.bottom, moonPaint)
             }
-            val overlayPaint = if (widthScale >= 0f) shadowPaint else moonPaint
-            canvas.drawOval(shadowRect, overlayPaint)
+            val terminatorPaint = if (widthScale >= 0f) shadowPaint else moonPaint
+            if (innerWidth > 0.5f) {
+                canvas.drawOval(innerRect, terminatorPaint)
+            }
+            canvas.restore()
             return bitmap
         }
     }

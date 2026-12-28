@@ -1,11 +1,3 @@
-/*
- *
- * Copyright (C) 2025 The AviumUI Project
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- *
- */
-
 package org.exthm.moonwidget
 
 import android.annotation.SuppressLint
@@ -18,17 +10,10 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.content.res.Configuration
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.Paint
-import android.graphics.Path
-import android.graphics.RectF
-import android.graphics.Typeface
 import android.os.BatteryManager
 import android.os.Bundle
 import android.provider.Settings
+import android.view.View
 import android.widget.RemoteViews
 
 class BatteryWidgetProvider : AppWidgetProvider() {
@@ -105,6 +90,8 @@ class BatteryWidgetProvider : AppWidgetProvider() {
         private var lastRenderedLevel = -1
         @Volatile
         private var lastRenderedUiMode = -1
+        @Volatile
+        private var lastRenderedCharging = false
 
         private fun getWidgetIds(context: Context): IntArray {
             val manager = AppWidgetManager.getInstance(context)
@@ -125,11 +112,13 @@ class BatteryWidgetProvider : AppWidgetProvider() {
                     }
                     val info = readBatteryInfo(context, intent)
                     val uiMode = currentUiMode(context)
-                    if (info.level != lastRenderedLevel || uiMode != lastRenderedUiMode) {
+                    if (info.level != lastRenderedLevel || info.isCharging != lastRenderedCharging || uiMode != lastRenderedUiMode) {
                         val manager = AppWidgetManager.getInstance(context)
                         ids.forEach { updateAppWidgetInternal(context, manager, it, info) }
                         lastRenderedLevel = info.level
+                        lastRenderedCharging = info.isCharging
                         lastRenderedUiMode = uiMode
+                        scheduleNextRefresh(context)
                     }
                 }
             }
@@ -161,6 +150,7 @@ class BatteryWidgetProvider : AppWidgetProvider() {
             batteryReceiverRegistered = false
             lastRenderedLevel = -1
             lastRenderedUiMode = -1
+            lastRenderedCharging = false
         }
 
         private fun updateAllWidgets(context: Context, forceRedraw: Boolean = false) {
@@ -173,11 +163,12 @@ class BatteryWidgetProvider : AppWidgetProvider() {
             }
             val info = readBatteryInfo(context)
             val uiMode = currentUiMode(context)
-            if (!forceRedraw && info.level == lastRenderedLevel && uiMode == lastRenderedUiMode) {
+            if (!forceRedraw && info.level == lastRenderedLevel && info.isCharging == lastRenderedCharging && uiMode == lastRenderedUiMode) {
                 return
             }
             ids.forEach { updateAppWidgetInternal(context, manager, it, info) }
             lastRenderedLevel = info.level
+            lastRenderedCharging = info.isCharging
             lastRenderedUiMode = uiMode
         }
 
@@ -234,6 +225,7 @@ class BatteryWidgetProvider : AppWidgetProvider() {
         ) {
             val info = readBatteryInfo(context)
             lastRenderedLevel = info.level
+            lastRenderedCharging = info.isCharging
             lastRenderedUiMode = currentUiMode(context)
             updateAppWidgetInternal(context, appWidgetManager, appWidgetId, info)
         }
@@ -245,10 +237,21 @@ class BatteryWidgetProvider : AppWidgetProvider() {
             info: BatteryInfo
         ) {
             val views = RemoteViews(context.packageName, R.layout.widget_battery)
-            views.setImageViewBitmap(
-                R.id.image_battery,
-                createBatteryBitmap(context, info, appWidgetManager.getAppWidgetOptions(appWidgetId))
+            views.setViewVisibility(
+                R.id.image_battery_bolt,
+                if (info.isCharging) View.VISIBLE else View.GONE
             )
+            val statusText = when {
+                info.isFull -> context.getString(R.string.battery_short_full)
+                info.isCharging -> context.getString(R.string.battery_short_charging)
+                else -> context.getString(R.string.battery_short_normal)
+            }
+            views.setTextViewText(R.id.text_battery_status, statusText)
+            views.setTextViewText(
+                R.id.text_battery_level,
+                context.getString(R.string.battery_level, info.level)
+            )
+            views.setProgressBar(R.id.progress_battery, 100, info.level, false)
             views.setOnClickPendingIntent(R.id.widget_root, batterySettingsIntent(context, appWidgetId))
             appWidgetManager.updateAppWidget(appWidgetId, views)
         }
@@ -258,132 +261,21 @@ class BatteryWidgetProvider : AppWidgetProvider() {
                 ?: context.applicationContext.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
             val level = intent?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
             val scale = intent?.getIntExtra(BatteryManager.EXTRA_SCALE, 100) ?: 100
+            val status = intent?.getIntExtra(BatteryManager.EXTRA_STATUS, -1) ?: -1
             val percent = if (level >= 0 && scale > 0) {
                 level * 100 / scale
             } else {
                 val bm = context.getSystemService(BatteryManager::class.java)
                 bm?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)?.takeIf { it in 0..100 } ?: 0
             }
-            return BatteryInfo(level = percent.coerceIn(0, 100))
-        }
-
-        private fun createBatteryBitmap(context: Context, info: BatteryInfo, options: Bundle): Bitmap {
-            val density = context.resources.displayMetrics.density
-            val isLandscape = context.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-            val rawWidthDp = if (isLandscape) {
-                options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 140)
-            } else {
-                options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 140)
-            }
-            val rawHeightDp = if (isLandscape) {
-                options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 80)
-            } else {
-                options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 80)
-            }
-            val widthDp = (if (rawWidthDp > 0) rawWidthDp else 140).coerceAtLeast(110)
-            val heightDp = (if (rawHeightDp > 0) rawHeightDp else 80).coerceAtLeast(48)
-            val width = (widthDp * density).toInt().coerceIn(220, 900)
-            val height = (heightDp * density).toInt().coerceIn(160, 720)
-            val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-            val canvas = Canvas(bitmap)
-            val lightColor = resolveColor(context, R.color.widget_surface, 0xFFEADDFF.toInt())
-            val deepColor = blend(lightColor, Color.BLACK, 0.58f)
-            val lightContentColor = bestContentColor(lightColor)
-            val deepContentColor = bestContentColor(deepColor)
-            val shortSide = minOf(width, height).toFloat()
-            val inset = shortSide * 0.11f
-
-            val card = RectF(0f, 0f, width.toFloat(), height.toFloat())
-            val cardRadius = (shortSide * 0.22f).coerceAtMost(28f * density)
-            val cardPath = Path().apply {
-                addRoundRect(card, cardRadius, cardRadius, Path.Direction.CW)
-            }
-            val deepPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = deepColor
-                style = Paint.Style.FILL
-            }
-            canvas.drawPath(cardPath, deepPaint)
-
-            val fillRight = card.left + card.width() * (info.level / 100f)
-            canvas.save()
-            canvas.clipPath(cardPath)
-            val lightPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = lightColor
-                style = Paint.Style.FILL
-            }
-            canvas.drawRect(card.left, card.top, fillRight, card.bottom, lightPaint)
-            canvas.restore()
-
-            val boltSize = shortSide * 0.22f
-            val levelText = "${info.level}%"
-            val levelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
-                textSize = shortSide * 0.25f
-            }
-            val maxTextWidth = (width - inset * 2f).coerceAtLeast(1f)
-            val measuredWidth = levelPaint.measureText(levelText)
-            if (measuredWidth > maxTextWidth) {
-                levelPaint.textSize *= (maxTextWidth / measuredWidth)
-            }
-            val boltPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                style = Paint.Style.FILL
-            }
-
-            // Draw foreground content clipped per fill/unfilled half for crisp contrast at any level
-            if (fillRight > 0f) {
-                canvas.save()
-                canvas.clipPath(cardPath)
-                canvas.clipRect(0f, 0f, fillRight, height.toFloat())
-                boltPaint.color = lightContentColor
-                levelPaint.color = lightContentColor
-                drawBolt(canvas, inset, inset * 0.92f, boltSize, boltPaint)
-                canvas.drawText(levelText, inset, height - inset, levelPaint)
-                canvas.restore()
-            }
-            if (fillRight < width.toFloat()) {
-                canvas.save()
-                canvas.clipPath(cardPath)
-                canvas.clipRect(fillRight, 0f, width.toFloat(), height.toFloat())
-                boltPaint.color = deepContentColor
-                levelPaint.color = deepContentColor
-                drawBolt(canvas, inset, inset * 0.92f, boltSize, boltPaint)
-                canvas.drawText(levelText, inset, height - inset, levelPaint)
-                canvas.restore()
-            }
-            return bitmap
-        }
-
-        private fun drawBolt(canvas: Canvas, x: Float, y: Float, size: Float, paint: Paint) {
-            val path = Path().apply {
-                moveTo(x + size * 0.42f, y)
-                lineTo(x + size * 0.14f, y + size * 0.48f)
-                lineTo(x + size * 0.42f, y + size * 0.48f)
-                lineTo(x + size * 0.26f, y + size)
-                lineTo(x + size * 0.86f, y + size * 0.36f)
-                lineTo(x + size * 0.56f, y + size * 0.36f)
-                lineTo(x + size * 0.72f, y)
-                close()
-            }
-            canvas.drawPath(path, paint)
-        }
-
-        private fun resolveColor(context: Context, resId: Int, fallback: Int): Int {
-            return runCatching { context.getColor(resId) }.getOrDefault(fallback)
-        }
-
-        private fun blend(foreground: Int, background: Int, ratio: Float): Int {
-            val inverse = 1f - ratio
-            return Color.argb(
-                255,
-                (Color.red(foreground) * inverse + Color.red(background) * ratio).toInt(),
-                (Color.green(foreground) * inverse + Color.green(background) * ratio).toInt(),
-                (Color.blue(foreground) * inverse + Color.blue(background) * ratio).toInt()
+            val isCharging = status == BatteryManager.BATTERY_STATUS_CHARGING ||
+                status == BatteryManager.BATTERY_STATUS_FULL
+            val isFull = status == BatteryManager.BATTERY_STATUS_FULL || percent >= 100
+            return BatteryInfo(
+                level = percent.coerceIn(0, 100),
+                isCharging = isCharging,
+                isFull = isFull
             )
-        }
-
-        private fun bestContentColor(color: Int): Int {
-            val luminance = (0.299f * Color.red(color) + 0.587f * Color.green(color) + 0.114f * Color.blue(color)) / 255f
-            return if (luminance > 0.55f) Color.argb(230, 0, 0, 0) else Color.WHITE
         }
 
         private fun batterySettingsIntent(context: Context, appWidgetId: Int): PendingIntent {
@@ -402,5 +294,7 @@ class BatteryWidgetProvider : AppWidgetProvider() {
 }
 
 private data class BatteryInfo(
-    val level: Int
+    val level: Int,
+    val isCharging: Boolean,
+    val isFull: Boolean
 )
