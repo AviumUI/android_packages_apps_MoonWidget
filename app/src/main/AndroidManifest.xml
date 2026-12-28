@@ -2,10 +2,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="org.exthm.moonwidget"
     android:versionCode="1"
-    android:versionName="1.0"
-    android:sharedUserId="android.uid.system">
+    android:versionName="1.0">
 
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application
         android:allowBackup="true"
@@ -21,9 +21,12 @@
 
         <receiver
             android:name=".TextClockWidgetProvider"
-            android:exported="false">
+            android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
             </intent-filter>
 
             <meta-data
@@ -46,7 +49,7 @@
 
         <receiver
             android:name=".MoonPhaseWidgetProvider"
-            android:exported="false"
+            android:exported="true"
             android:label="@string/moon_phase_widget_name">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -59,7 +62,7 @@
 
         <receiver
             android:name=".CountdownWidgetProvider"
-            android:exported="false"
+            android:exported="true"
             android:label="@string/countdown_widget_name">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -72,7 +75,7 @@
 
         <receiver
             android:name=".BatteryWidgetProvider"
-            android:exported="false"
+            android:exported="true"
             android:label="@string/battery_widget_name">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -81,7 +84,6 @@
                 <action android:name="android.intent.action.BATTERY_LOW" />
                 <action android:name="android.intent.action.BATTERY_OKAY" />
                 <action android:name="android.intent.action.WALLPAPER_CHANGED" />
-                <action android:name="android.intent.action.CONFIGURATION_CHANGED" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.OVERLAY_CHANGED" />

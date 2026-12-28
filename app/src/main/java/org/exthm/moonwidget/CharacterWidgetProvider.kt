@@ -31,6 +31,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
+import android.os.Bundle
 import android.widget.RemoteViews
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.DrawableCompat
@@ -48,7 +49,19 @@ class CharacterWidgetProvider : AppWidgetProvider() {
         }
     }
 
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: Bundle
+    ) {
+        updateAppWidget(context, appWidgetManager, appWidgetId)
+    }
+
     companion object {
+        private const val MIN_BITMAP_PX = 150
+        private const val MAX_BITMAP_PX = 512
+
         fun updateAppWidget(
             context: Context,
             appWidgetManager: AppWidgetManager,
@@ -67,22 +80,16 @@ class CharacterWidgetProvider : AppWidgetProvider() {
             val widgetHeightDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT)
 
             val displayMetrics = context.resources.displayMetrics
-            val targetWidthPx = (widgetWidthDp * displayMetrics.density).toInt()
-            val targetHeightPx = (widgetHeightDp * displayMetrics.density).toInt()
+            val rawWidthPx = (widgetWidthDp * displayMetrics.density).toInt()
+            val rawHeightPx = (widgetHeightDp * displayMetrics.density).toInt()
+            val targetWidthPx = if (rawWidthPx > 0) rawWidthPx.coerceIn(MIN_BITMAP_PX, MAX_BITMAP_PX) else MIN_BITMAP_PX
+            val targetHeightPx = if (rawHeightPx > 0) rawHeightPx.coerceIn(MIN_BITMAP_PX, MAX_BITMAP_PX) else MIN_BITMAP_PX
 
-            if (targetWidthPx > 0 && targetHeightPx > 0) {
+            val hairBitmap = getBitmapFromVectorDrawable(context, R.drawable.toufa, hairColor, targetWidthPx, targetHeightPx)
+            views.setImageViewBitmap(R.id.image_toufa, hairBitmap)
 
-                val hairBitmap = getBitmapFromVectorDrawable(context, R.drawable.toufa, hairColor, targetWidthPx, targetHeightPx)
-                views.setImageViewBitmap(R.id.image_toufa, hairBitmap)
-
-                val bowBitmap = getBitmapFromVectorDrawable(context, R.drawable.hudiejie, bowColor, targetWidthPx, targetHeightPx)
-                views.setImageViewBitmap(R.id.image_hudiejie, bowBitmap)
-            } else {
-                val hairBitmap = getBitmapFromVectorDrawable(context, R.drawable.toufa, hairColor, 150, 150)
-                views.setImageViewBitmap(R.id.image_toufa, hairBitmap)
-                val bowBitmap = getBitmapFromVectorDrawable(context, R.drawable.hudiejie, bowColor, 150, 150)
-                views.setImageViewBitmap(R.id.image_hudiejie, bowBitmap)
-            }
+            val bowBitmap = getBitmapFromVectorDrawable(context, R.drawable.hudiejie, bowColor, targetWidthPx, targetHeightPx)
+            views.setImageViewBitmap(R.id.image_hudiejie, bowBitmap)
 
 
             val intent = Intent(context, CharacterConfigActivity::class.java)
@@ -121,15 +128,17 @@ class CharacterWidgetProvider : AppWidgetProvider() {
             }
             val aspectRatio = intrinsicWidth.toFloat() / intrinsicHeight.toFloat()
 
+            val clampedTargetW = targetWidth.coerceIn(1, MAX_BITMAP_PX)
+            val clampedTargetH = targetHeight.coerceIn(1, MAX_BITMAP_PX)
             val finalWidth: Int
             val finalHeight: Int
 
             if (intrinsicWidth > intrinsicHeight) {
-                finalWidth = targetWidth
-                finalHeight = (finalWidth / aspectRatio).toInt()
+                finalWidth = clampedTargetW
+                finalHeight = (finalWidth / aspectRatio).toInt().coerceIn(1, MAX_BITMAP_PX)
             } else {
-                finalHeight = targetHeight
-                finalWidth = (finalHeight * aspectRatio).toInt()
+                finalHeight = clampedTargetH
+                finalWidth = (finalHeight * aspectRatio).toInt().coerceIn(1, MAX_BITMAP_PX)
             }
 
             val bitmap = Bitmap.createBitmap(finalWidth, finalHeight, Bitmap.Config.ARGB_8888)

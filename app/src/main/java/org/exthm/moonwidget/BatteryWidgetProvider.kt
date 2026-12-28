@@ -18,6 +18,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -46,8 +47,17 @@ class BatteryWidgetProvider : AppWidgetProvider() {
         appWidgetManager: AppWidgetManager,
         appWidgetIds: IntArray
     ) {
+        if (appWidgetIds.isEmpty()) {
+            unregisterBatteryReceiver(context)
+            cancelNextRefresh(context)
+            return
+        }
         registerBatteryReceiver(context)
-        appWidgetIds.forEach { updateAppWidget(context, appWidgetManager, it) }
+        val info = readBatteryInfo(context)
+        val uiMode = currentUiMode(context)
+        appWidgetIds.forEach { updateAppWidgetInternal(context, appWidgetManager, it, info) }
+        lastRenderedLevel = info.level
+        lastRenderedUiMode = uiMode
         scheduleNextRefresh(context)
     }
 
@@ -60,11 +70,18 @@ class BatteryWidgetProvider : AppWidgetProvider() {
             Intent.ACTION_BATTERY_LOW,
             Intent.ACTION_BATTERY_OKAY,
             Intent.ACTION_WALLPAPER_CHANGED,
-            Intent.ACTION_CONFIGURATION_CHANGED,
             ACTION_REFRESH,
             ACTION_OVERLAY_CHANGED -> {
+                val ids = getWidgetIds(context)
+                if (ids.isEmpty()) {
+                    unregisterBatteryReceiver(context)
+                    cancelNextRefresh(context)
+                    return
+                }
                 registerBatteryReceiver(context)
-                updateAllWidgets(context)
+                val forceRedraw = intent.action == Intent.ACTION_WALLPAPER_CHANGED ||
+                    intent.action == ACTION_OVERLAY_CHANGED
+                updateAllWidgets(context, forceRedraw = forceRedraw)
                 scheduleNextRefresh(context)
             }
         }
@@ -76,7 +93,10 @@ class BatteryWidgetProvider : AppWidgetProvider() {
         appWidgetId: Int,
         newOptions: Bundle
     ) {
-        updateAppWidget(context, appWidgetManager, appWidgetId)
+        val info = readBatteryInfo(context)
+        updateAppWidgetInternal(context, appWidgetManager, appWidgetId, info)
+        lastRenderedLevel = info.level
+        lastRenderedUiMode = currentUiMode(context)
         scheduleNextRefresh(context)
     }
 
@@ -86,18 +106,54 @@ class BatteryWidgetProvider : AppWidgetProvider() {
         private const val REFRESH_INTERVAL_MILLIS = 5 * 60 * 1000L
         private const val REQUEST_REFRESH = 7000
         private var batteryReceiverRegistered = false
+        @Volatile
+        private var lastRenderedLevel = -1
+        @Volatile
+        private var lastRenderedUiMode = -1
+
+        private fun getWidgetIds(context: Context): IntArray {
+            val manager = AppWidgetManager.getInstance(context)
+            return manager.getAppWidgetIds(ComponentName(context, BatteryWidgetProvider::class.java))
+        }
+
+        private fun currentUiMode(context: Context): Int =
+            context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+
+        private fun batteryInfoFromIntent(intent: Intent?): BatteryInfo {
+            val level = intent?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
+            val scale = intent?.getIntExtra(BatteryManager.EXTRA_SCALE, 100) ?: 100
+            val percent = if (level >= 0 && scale > 0) level * 100 / scale else 0
+            return BatteryInfo(level = percent.coerceIn(0, 100))
+        }
 
         private val batteryChangedReceiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
                 if (intent.action == Intent.ACTION_BATTERY_CHANGED) {
-                    updateAllWidgets(context)
-                    scheduleNextRefresh(context)
+                    val ids = getWidgetIds(context)
+                    if (ids.isEmpty()) {
+                        unregisterBatteryReceiver(context)
+                        cancelNextRefresh(context)
+                        return
+                    }
+                    val info = batteryInfoFromIntent(intent)
+                    val uiMode = currentUiMode(context)
+                    if (info.level == lastRenderedLevel && uiMode == lastRenderedUiMode) {
+                        return
+                    }
+                    val manager = AppWidgetManager.getInstance(context)
+                    ids.forEach { updateAppWidgetInternal(context, manager, it, info) }
+                    lastRenderedLevel = info.level
+                    lastRenderedUiMode = uiMode
                 }
             }
         }
 
         @Synchronized
         private fun registerBatteryReceiver(context: Context) {
+            if (getWidgetIds(context).isEmpty()) {
+                unregisterBatteryReceiver(context)
+                return
+            }
             if (batteryReceiverRegistered) return
 
             context.applicationContext.registerReceiver(
@@ -116,29 +172,48 @@ class BatteryWidgetProvider : AppWidgetProvider() {
                 context.applicationContext.unregisterReceiver(batteryChangedReceiver)
             }
             batteryReceiverRegistered = false
+            lastRenderedLevel = -1
+            lastRenderedUiMode = -1
         }
 
-        private fun updateAllWidgets(context: Context) {
+        private fun updateAllWidgets(context: Context, forceRedraw: Boolean = false) {
             val manager = AppWidgetManager.getInstance(context)
-            val ids = manager.getAppWidgetIds(ComponentName(context, BatteryWidgetProvider::class.java))
-            ids.forEach { updateAppWidget(context, manager, it) }
+            val ids = getWidgetIds(context)
+            if (ids.isEmpty()) {
+                unregisterBatteryReceiver(context)
+                cancelNextRefresh(context)
+                return
+            }
+            val info = readBatteryInfo(context)
+            val uiMode = currentUiMode(context)
+            if (!forceRedraw && info.level == lastRenderedLevel && uiMode == lastRenderedUiMode) {
+                return
+            }
+            ids.forEach { updateAppWidgetInternal(context, manager, it, info) }
+            lastRenderedLevel = info.level
+            lastRenderedUiMode = uiMode
         }
 
         @SuppressLint("ScheduleExactAlarm")
         private fun scheduleNextRefresh(context: Context) {
-            val manager = AppWidgetManager.getInstance(context)
-            val ids = manager.getAppWidgetIds(ComponentName(context, BatteryWidgetProvider::class.java))
+            val ids = getWidgetIds(context)
             if (ids.isEmpty()) {
+                unregisterBatteryReceiver(context)
                 cancelNextRefresh(context)
                 return
             }
 
-            val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-            alarmManager.setExactAndAllowWhileIdle(
-                AlarmManager.RTC_WAKEUP,
-                System.currentTimeMillis() + REFRESH_INTERVAL_MILLIS,
-                refreshIntent(context)
-            )
+            val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+            val triggerAt = System.currentTimeMillis() + REFRESH_INTERVAL_MILLIS
+            val pendingIntent = refreshIntent(context)
+            if (alarmManager.canScheduleExactAlarms()) {
+                try {
+                    alarmManager.setExact(AlarmManager.RTC, triggerAt, pendingIntent)
+                    return
+                } catch (_: SecurityException) {
+                }
+            }
+            alarmManager.set(AlarmManager.RTC, triggerAt, pendingIntent)
         }
 
         private fun cancelNextRefresh(context: Context) {
@@ -162,7 +237,15 @@ class BatteryWidgetProvider : AppWidgetProvider() {
             appWidgetManager: AppWidgetManager,
             appWidgetId: Int
         ) {
-            val info = readBatteryInfo(context)
+            updateAppWidgetInternal(context, appWidgetManager, appWidgetId, readBatteryInfo(context))
+        }
+
+        private fun updateAppWidgetInternal(
+            context: Context,
+            appWidgetManager: AppWidgetManager,
+            appWidgetId: Int,
+            info: BatteryInfo
+        ) {
             val views = RemoteViews(context.packageName, R.layout.widget_battery)
             views.setImageViewBitmap(
                 R.id.image_battery,
@@ -174,10 +257,7 @@ class BatteryWidgetProvider : AppWidgetProvider() {
 
         private fun readBatteryInfo(context: Context): BatteryInfo {
             val intent = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
-            val level = intent?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
-            val scale = intent?.getIntExtra(BatteryManager.EXTRA_SCALE, 100) ?: 100
-            val percent = if (level >= 0 && scale > 0) level * 100 / scale else 0
-            return BatteryInfo(level = percent.coerceIn(0, 100))
+            return batteryInfoFromIntent(intent)
         }
 
         private fun createBatteryBitmap(context: Context, info: BatteryInfo, options: Bundle): Bitmap {

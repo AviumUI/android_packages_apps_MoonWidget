@@ -32,7 +32,7 @@ object TimeUtil {
 
     private val chineseNum = arrayOf("〇", "一", "二", "三", "四", "五", "六", "七", "八", "九", "十")
     private val englishNum = arrayOf(
-        "twelve", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
+        "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
         "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"
     )
     private val englishTens = arrayOf("", "", "twenty", "thirty", "forty", "fifty")
@@ -72,8 +72,8 @@ object TimeUtil {
     ): FormattedTime {
         val intro = context.getString(R.string.word_clock_intro)
         val displayHour = if (use24Hour) hour else if (hour % 12 == 0) 12 else hour % 12
-        val hourText = toEnglishNumber(displayHour)
-        val minuteText = toEnglishNumber(minute)
+        val hourText = toEnglishCount(displayHour)
+        val minuteText = if (minute == 0) "o'clock" else toEnglishCount(minute)
         return FormattedTime(intro, hourText, minuteText)
     }
 
@@ -96,9 +96,8 @@ object TimeUtil {
         return if (num <= 10) chineseNum[num] else toChineseMinute(num)
     }
 
-    private fun toEnglishNumber(num: Int): String {
+    private fun toEnglishCount(num: Int): String {
         return when {
-            num == 0 -> "o'clock"
             num < 20 -> englishNum[num]
             else -> {
                 val ten = num / 10

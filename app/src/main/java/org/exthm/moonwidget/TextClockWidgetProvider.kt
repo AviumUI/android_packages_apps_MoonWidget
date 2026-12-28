@@ -26,6 +26,7 @@ import android.app.AlarmManager
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.util.TypedValue
@@ -52,14 +53,33 @@ class TextClockWidgetProvider : AppWidgetProvider() {
             )
         }
 
+        private fun getWidgetIds(context: Context): IntArray {
+            val mgr = AppWidgetManager.getInstance(context)
+            return mgr.getAppWidgetIds(ComponentName(context, TextClockWidgetProvider::class.java))
+        }
+
+        private fun cancelNextTick(context: Context) {
+            val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+            alarmManager.cancel(getUpdateIntent(context))
+        }
+
         @SuppressLint("ScheduleExactAlarm")
         private fun scheduleNextTick(context: Context) {
-            val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-            alarmManager.setExactAndAllowWhileIdle(
-                AlarmManager.RTC_WAKEUP,
-                nextMinuteTrigger(),
-                getUpdateIntent(context)
-            )
+            if (getWidgetIds(context).isEmpty()) {
+                cancelNextTick(context)
+                return
+            }
+            val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+            val triggerAt = nextMinuteTrigger()
+            val pendingIntent = getUpdateIntent(context)
+            if (alarmManager.canScheduleExactAlarms()) {
+                try {
+                    alarmManager.setExact(AlarmManager.RTC, triggerAt, pendingIntent)
+                    return
+                } catch (_: SecurityException) {
+                }
+            }
+            alarmManager.set(AlarmManager.RTC, triggerAt, pendingIntent)
         }
 
         internal fun updateAppWidget(
@@ -91,8 +111,7 @@ class TextClockWidgetProvider : AppWidgetProvider() {
     }
 
     override fun onDisabled(context: Context) {
-        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        alarmManager.cancel(getUpdateIntent(context))
+        cancelNextTick(context)
     }
 
     override fun onUpdate(
@@ -100,6 +119,10 @@ class TextClockWidgetProvider : AppWidgetProvider() {
         appWidgetManager: AppWidgetManager,
         appWidgetIds: IntArray
     ) {
+        if (appWidgetIds.isEmpty()) {
+            cancelNextTick(context)
+            return
+        }
         for (id in appWidgetIds) {
             updateAppWidget(context, appWidgetManager, id)
         }
@@ -108,12 +131,19 @@ class TextClockWidgetProvider : AppWidgetProvider() {
 
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
-        if (intent.action == ACTION_TICK) {
-            val mgr = AppWidgetManager.getInstance(context)
-            val cn = android.content.ComponentName(context, javaClass)
-            val ids = mgr.getAppWidgetIds(cn)
-            onUpdate(context, mgr, ids)
-            scheduleNextTick(context)
+        when (intent.action) {
+            ACTION_TICK,
+            Intent.ACTION_BOOT_COMPLETED,
+            Intent.ACTION_TIME_CHANGED,
+            Intent.ACTION_TIMEZONE_CHANGED -> {
+                val mgr = AppWidgetManager.getInstance(context)
+                val ids = getWidgetIds(context)
+                if (ids.isEmpty()) {
+                    cancelNextTick(context)
+                    return
+                }
+                onUpdate(context, mgr, ids)
+            }
         }
     }
 }
