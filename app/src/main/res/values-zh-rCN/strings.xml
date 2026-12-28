@@ -74,4 +74,10 @@
     <string name="countdown_details_section">倒数日设置</string>
     <string name="countdown_pick_date">从日历选择日期</string>
     <string name="moon_phase_options_section">显示选项</string>
+    <string name="countdown_status_left">还有</string>
+    <string name="countdown_status_since">已过去</string>
+    <string name="countdown_unit_days">天</string>
+    <string name="battery_short_charging">充电中</string>
+    <string name="battery_short_full">已充满</string>
+    <string name="battery_short_normal">电量</string>
 </resources>

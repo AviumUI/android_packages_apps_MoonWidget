@@ -20,4 +20,10 @@
     <string name="countdown_details_section">倒數日設定</string>
     <string name="countdown_pick_date">從日曆選擇日期</string>
     <string name="moon_phase_options_section">顯示選項</string>
+    <string name="countdown_status_left">還有</string>
+    <string name="countdown_status_since">已過去</string>
+    <string name="countdown_unit_days">天</string>
+    <string name="battery_short_charging">充電中</string>
+    <string name="battery_short_full">已充滿</string>
+    <string name="battery_short_normal">電量</string>
 </resources>

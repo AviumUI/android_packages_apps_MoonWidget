@@ -74,4 +74,10 @@
     <string name="countdown_details_section">Countdown details</string>
     <string name="countdown_pick_date">Select date from calendar</string>
     <string name="moon_phase_options_section">Display options</string>
+    <string name="countdown_status_left">In</string>
+    <string name="countdown_status_since">Since</string>
+    <string name="countdown_unit_days">days</string>
+    <string name="battery_short_charging">Charging</string>
+    <string name="battery_short_full">Full</string>
+    <string name="battery_short_normal">Battery</string>
 </resources>

@@ -106,14 +106,9 @@ class TextClockWidgetProvider : AppWidgetProvider() {
 
         private fun getAccentColor(context: Context): Int {
             return runCatching {
-                context.getColor(android.R.color.system_accent1_200)
+                context.getColor(android.R.color.system_accent1_100)
             }.getOrElse {
-                val tv = TypedValue()
-                if (context.theme.resolveAttribute(android.R.attr.colorAccent, tv, true) && tv.data != 0) {
-                    tv.data
-                } else {
-                    context.getColor(R.color.widget_primary)
-                }
+                0xE6FFFFFF.toInt()
             }
         }
     }
