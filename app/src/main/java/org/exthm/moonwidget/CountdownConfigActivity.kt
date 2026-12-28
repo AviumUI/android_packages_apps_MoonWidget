@@ -250,7 +250,13 @@ fun CountdownConfigScreen(
 
     if (showDatePicker) {
         val initialMillis = remember(parsedDate, initialDate) {
-            (parsedDate ?: initialDate)
+            val candidate = parsedDate ?: initialDate
+            val safeYear = candidate.year.coerceIn(
+                DatePickerDefaults.YearRange.first,
+                DatePickerDefaults.YearRange.last,
+            )
+            val clampedDate = candidate.withYear(safeYear)
+            clampedDate
                 .atStartOfDay(ZoneOffset.UTC)
                 .toInstant()
                 .toEpochMilli()
@@ -312,9 +318,12 @@ private fun NumberField(
     )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 private fun parseDateOrNull(year: String, month: String, day: String): LocalDate? {
     return try {
-        LocalDate.of(year.toInt(), month.toInt(), day.toInt())
+        val y = year.toInt()
+        if (y !in DatePickerDefaults.YearRange) return null
+        LocalDate.of(y, month.toInt(), day.toInt())
     } catch (_: NumberFormatException) {
         null
     } catch (_: DateTimeException) {

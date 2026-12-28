@@ -53,33 +53,37 @@ class TextClockWidgetProvider : AppWidgetProvider() {
             )
         }
 
+        private fun getWidgetIds(context: Context): IntArray {
+            val mgr = AppWidgetManager.getInstance(context)
+            return mgr.getAppWidgetIds(ComponentName(context, TextClockWidgetProvider::class.java))
+        }
+
         @SuppressLint("ScheduleExactAlarm")
         private fun scheduleNextTick(context: Context) {
-            val mgr = AppWidgetManager.getInstance(context)
-            val ids = mgr.getAppWidgetIds(ComponentName(context, TextClockWidgetProvider::class.java))
-            if (ids.isEmpty()) {
+            if (getWidgetIds(context).isEmpty()) {
                 cancelNextTick(context)
                 return
             }
 
-            val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
             val triggerAtMillis = nextMinuteTrigger()
             val pendingIntent = getUpdateIntent(context)
-            runCatching {
-                if (alarmManager.canScheduleExactAlarms()) {
-                    alarmManager.setExactAndAllowWhileIdle(
-                        AlarmManager.RTC_WAKEUP,
+            if (alarmManager.canScheduleExactAlarms()) {
+                try {
+                    alarmManager.setExact(
+                        AlarmManager.RTC,
                         triggerAtMillis,
                         pendingIntent
                     )
-                } else {
-                    alarmManager.setAndAllowWhileIdle(
-                        AlarmManager.RTC_WAKEUP,
-                        triggerAtMillis,
-                        pendingIntent
-                    )
+                    return
+                } catch (_: SecurityException) {
                 }
             }
+            alarmManager.set(
+                AlarmManager.RTC,
+                triggerAtMillis,
+                pendingIntent
+            )
         }
 
         private fun cancelNextTick(context: Context) {
@@ -131,6 +135,10 @@ class TextClockWidgetProvider : AppWidgetProvider() {
         appWidgetManager: AppWidgetManager,
         appWidgetIds: IntArray
     ) {
+        if (appWidgetIds.isEmpty()) {
+            cancelNextTick(context)
+            return
+        }
         for (id in appWidgetIds) {
             updateAppWidget(context, appWidgetManager, id)
         }
@@ -141,19 +149,18 @@ class TextClockWidgetProvider : AppWidgetProvider() {
         super.onReceive(context, intent)
         when (intent.action) {
             ACTION_TICK,
+            Intent.ACTION_BOOT_COMPLETED,
             Intent.ACTION_TIME_CHANGED,
             Intent.ACTION_TIMEZONE_CHANGED,
             Intent.ACTION_LOCALE_CHANGED,
-            Intent.ACTION_WALLPAPER_CHANGED,
-            Intent.ACTION_CONFIGURATION_CHANGED -> {
+            Intent.ACTION_WALLPAPER_CHANGED -> {
                 val mgr = AppWidgetManager.getInstance(context)
-                val cn = ComponentName(context, javaClass)
-                val ids = mgr.getAppWidgetIds(cn)
-                if (ids.isNotEmpty()) {
-                    onUpdate(context, mgr, ids)
-                } else {
+                val ids = getWidgetIds(context)
+                if (ids.isEmpty()) {
                     cancelNextTick(context)
+                    return
                 }
+                onUpdate(context, mgr, ids)
             }
         }
     }
