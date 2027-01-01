@@ -281,8 +281,9 @@ class BatteryWidgetProvider : AppWidgetProvider() {
 
         private fun batterySettingsIntent(context: Context, appWidgetId: Int): PendingIntent {
             val intent = Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            val fallback = Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            val fallback = Intent(Settings.ACTION_SETTINGS)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
             val resolvedIntent = if (intent.resolveActivity(context.packageManager) != null) intent else fallback
             return PendingIntent.getActivity(
                 context,

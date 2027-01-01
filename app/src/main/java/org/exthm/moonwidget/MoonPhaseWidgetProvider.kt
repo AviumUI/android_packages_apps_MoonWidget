@@ -86,6 +86,11 @@ class MoonPhaseWidgetProvider : AppWidgetProvider() {
 
         private fun configIntent(context: Context, appWidgetId: Int): PendingIntent {
             val intent = Intent(context, MoonPhaseConfigActivity::class.java)
+                .addFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK or
+                        Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                        Intent.FLAG_ACTIVITY_SINGLE_TOP
+                )
                 .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
             return PendingIntent.getActivity(
                 context,

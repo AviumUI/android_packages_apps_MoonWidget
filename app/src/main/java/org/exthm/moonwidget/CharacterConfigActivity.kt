@@ -18,6 +18,7 @@ package org.exthm.moonwidget
 
 import android.app.Activity
 import android.appwidget.AppWidgetManager
+import android.content.Intent
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -98,6 +99,20 @@ class CharacterConfigActivity : ComponentActivity() {
         Color.parseColor("#9C27B0"),
         Color.parseColor("#FF9800"),
     )
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        val incomingWidgetId = intent.extras?.getInt(
+            AppWidgetManager.EXTRA_APPWIDGET_ID,
+            AppWidgetManager.INVALID_APPWIDGET_ID,
+        ) ?: AppWidgetManager.INVALID_APPWIDGET_ID
+        if (incomingWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID
+            && incomingWidgetId != appWidgetId
+        ) {
+            setIntent(intent)
+            recreate()
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
